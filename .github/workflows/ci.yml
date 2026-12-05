@@ -23,11 +23,13 @@ jobs:
           - name: asan-ubsan
             cxx: g++
             type: Debug
-            flags: "-DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer'"
+            flags: ""
+            cxxflags: "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
           - name: tsan
             cxx: clang++
             type: RelWithDebInfo
-            flags: "-DCMAKE_CXX_FLAGS='-fsanitize=thread -fno-omit-frame-pointer'"
+            flags: ""
+            cxxflags: "-fsanitize=thread -fno-omit-frame-pointer"
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
@@ -38,8 +40,9 @@ jobs:
         run: sudo sysctl vm.mmap_rnd_bits=28
       - name: Configure
         run: >-
-          eval cmake -S . -B build -G Ninja -DTQDM_BUILD_BENCHMARKS=ON
+          cmake -S . -B build -G Ninja -DTQDM_BUILD_BENCHMARKS=ON
           -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_BUILD_TYPE=${{ matrix.type }} ${{ matrix.flags }}
+          "-DCMAKE_CXX_FLAGS=${{ matrix.cxxflags }}"
       - name: Build
         run: cmake --build build
       - name: Test

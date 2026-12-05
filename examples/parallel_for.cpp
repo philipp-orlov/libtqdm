@@ -13,7 +13,7 @@
 #include <vector>
 
 int main() {
-    constexpr uint64_t kEach = 20000000;
+    static constexpr uint64_t kEach = 20000000; // (static: MSVC asks a lambda to capture a local constant)
     const unsigned threads = std::max(2u, std::thread::hardware_concurrency());
 
     tqdm::Bar bar(tqdm::Options().total(kEach * threads).desc("hashing").scale(tqdm::fmt::Scale::Si));

@@ -243,7 +243,7 @@ inline void appendPulse(std::string& out, const Theme& theme, double elapsed, in
         return;
     }
     const int span = cells - width;
-    const auto step = static_cast<uint64_t>(std::max(0.0, elapsed) * 12);
+    const auto step = static_cast<uint64_t>((std::max)(0.0, elapsed) * 12);
     const int phase = static_cast<int>(step % static_cast<uint64_t>(2 * span));
     const int position = phase <= span ? phase : 2 * span - phase;
     appendCells(out, theme.empty, position);
@@ -268,7 +268,7 @@ inline void appendPercent(std::string& out, const Snapshot& snapshot, int decima
             value = 100 - 1 / scale;
         fmt::appendFixed(text, value, decimals);
     }
-    out.append(static_cast<size_t>(std::max(0, pad - static_cast<int>(text.size()))), ' ');
+    out.append(static_cast<size_t>((std::max)(0, pad - static_cast<int>(text.size()))), ' ');
     out += text;
     out.push_back('%');
 }
@@ -381,7 +381,7 @@ TQDM_COLD inline void renderLine(const LineSpec& spec, const Snapshot& snapshot,
                 } else if (snapshot.state == State::Failed && !spinner.failed.empty()) {
                     out += spinner.failed;
                 } else if (!spinner.frames.empty()) {
-                    const auto ms = static_cast<uint64_t>(std::max(0.0, snapshot.elapsed) * 1000);
+                    const auto ms = static_cast<uint64_t>((std::max)(0.0, snapshot.elapsed) * 1000);
                     const uint64_t interval = (std::max<uint32_t>)(spinner.intervalMs, 1);
                     out += spinner.frames[(ms / interval) % spinner.frames.size()];
                 }

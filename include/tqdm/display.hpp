@@ -425,7 +425,7 @@ private:
     std::shared_ptr<Sink> sink_;
     Clock clock_;
     Capabilities capabilities_;
-    bool tickerWanted_;
+    [[maybe_unused]] bool tickerWanted_; // (read only when threads are on)
     bool disabled_;
 
     std::mutex mutex_;

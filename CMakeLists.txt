@@ -56,7 +56,8 @@ target_link_libraries(tqdm INTERFACE Threads::Threads)
 
 if(MSVC)
     # C4324: a type padded on purpose, to keep the hot counters on their own cache lines.
-    set(TQDM_WARNINGS /W4 /WX /utf-8 /wd4324)
+    # C4996: CRT functions that MSVC deprecates, such as std::tmpfile in the tests.
+    set(TQDM_WARNINGS /W4 /WX /utf-8 /wd4324 /wd4996)
 else()
     set(TQDM_WARNINGS -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow
         -Wold-style-cast -Wcast-qual -Wnon-virtual-dtor -Woverloaded-virtual -Werror)
