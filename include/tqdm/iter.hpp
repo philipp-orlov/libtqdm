@@ -84,8 +84,15 @@ public:
     }
     void operator++(int) { ++*this; }
 
-    bool operator==(const Iterator& other) const { return atEnd(other.it_); }
-    bool operator!=(const Iterator& other) const { return !atEnd(other.it_); }
+    // Only a comparison with the end may finish the bar: two copies of a running iterator that compare equal are
+    // not the end of anything. The end is the iterator with no bar, so either operand may be it.
+    bool operator==(const Iterator& other) const {
+        const bool same = it_ == other.it_;
+        if (same && (bar_ == nullptr) != (other.bar_ == nullptr))
+            (bar_ != nullptr ? bar_ : other.bar_)->finish();
+        return same;
+    }
+    bool operator!=(const Iterator& other) const { return !(*this == other); }
     template <typename S>
     bool operator==(const Sentinel<S>& other) const {
         return atEnd(other.end);
@@ -93,6 +100,14 @@ public:
     template <typename S>
     bool operator!=(const Sentinel<S>& other) const {
         return !atEnd(other.end);
+    }
+    template <typename S>
+    friend bool operator==(const Sentinel<S>& end, const Iterator& it) {
+        return it.atEnd(end.end);
+    }
+    template <typename S>
+    friend bool operator!=(const Sentinel<S>& end, const Iterator& it) {
+        return !it.atEnd(end.end);
     }
 
 private:

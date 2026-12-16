@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <forward_list>
+#include <iterator>
 #include <limits>
 #include <list>
 #include <map>
@@ -191,6 +192,120 @@ TEST(works_with_algorithms_when_begin_and_end_match) {
     auto loop = iter(v, quiet());
     std::for_each(loop.begin(), loop.end(), [](int& x) { x += 1; });
     CHECK_EQ(std::accumulate(v.begin(), v.end(), 0), 14);
+}
+
+namespace {
+
+// A single-pass range with no total whose begin and end are the same type: only the end can finish its bar.
+struct Words {
+    std::istringstream stream;
+    std::istream_iterator<std::string> begin() { return std::istream_iterator<std::string>(stream); }
+    std::istream_iterator<std::string> end() { return {}; }
+};
+
+} // namespace
+
+TEST(comparing_copies_of_a_running_iterator_does_not_finish_the_bar) {
+    Terminal t;
+    std::vector<int> v(5);
+    auto loop = iter(v, Options().display(t.display));
+    auto first = loop.begin();
+    const auto copy = first;
+    CHECK(first == copy);
+    CHECK(!(first != copy));
+    CHECK(copy == first);
+    CHECK(!loop.bar().finished());
+    CHECK_EQ(loop.bar().count(), uint64_t{0});
+
+    ++first;
+    CHECK(first != copy);
+    CHECK(!loop.bar().finished());
+    CHECK_EQ(loop.bar().count(), uint64_t{1});
+
+    // Two iterators of one stream are equal until it ends, and still neither is the end.
+    Words words{std::istringstream("one two")};
+    auto read = iter(words, Options().display(t.display));
+    const auto a = read.begin();
+    const auto b = read.begin();
+    CHECK(a == b);
+    CHECK(!read.bar().finished());
+}
+
+TEST(the_end_finishes_the_bar_on_either_side) {
+    Terminal t;
+    {
+        Words words{std::istringstream("one two")};
+        auto loop = iter(words, Options().display(t.display));
+        CHECK_EQ(loop.bar().total(), uint64_t{0});
+        auto it = loop.begin();
+        CHECK(it != loop.end());
+        CHECK(loop.end() != it);
+        ++it;
+        CHECK(it != loop.end());
+        CHECK(!loop.bar().finished());
+        ++it;
+        CHECK(it == loop.end());
+        CHECK(loop.bar().finished());
+        CHECK_EQ(loop.bar().count(), uint64_t{2});
+    }
+    {
+        Words words{std::istringstream("one")};
+        auto loop = iter(words, Options().display(t.display));
+        auto it = loop.begin();
+        CHECK(loop.end() != it);
+        ++it;
+        CHECK(!loop.bar().finished());
+        CHECK(loop.end() == it);
+        CHECK(loop.bar().finished());
+    }
+    {
+        // An end of another type: the sentinel on either side.
+        Reader reader{std::istringstream("one")};
+        auto loop = iter(reader, Options().display(t.display));
+        auto it = loop.begin();
+        CHECK(loop.end() != it);
+        CHECK(!loop.bar().finished());
+        ++it;
+        CHECK(loop.end() == it);
+        CHECK(loop.bar().finished());
+    }
+}
+
+TEST(an_empty_range_finishes_on_the_first_comparison_with_the_end) {
+    Terminal t;
+    std::vector<int> v;
+    {
+        auto loop = iter(v, Options().display(t.display));
+        CHECK(!loop.bar().finished());
+        CHECK(loop.begin() == loop.end());
+        CHECK(loop.bar().finished());
+    }
+    {
+        auto loop = iter(v, Options().display(t.display));
+        CHECK(loop.end() == loop.begin());
+        CHECK(loop.bar().finished());
+    }
+    {
+        auto loop = iter(v, Options().display(t.display));
+        CHECK(loop.begin() == loop.begin());
+        CHECK(loop.end() == loop.end());
+        CHECK(!loop.bar().finished());
+    }
+}
+
+TEST(a_loop_finishes_only_at_its_end) {
+    Terminal t;
+    Words words{std::istringstream("a b c d e")};
+    auto loop = iter(words, Options().display(t.display));
+    int runs = 0;
+    for (const std::string& word : loop) {
+        (void)word;
+        CHECK(!loop.bar().finished());
+        ++runs;
+    }
+    CHECK_EQ(runs, 5);
+    CHECK_EQ(loop.bar().count(), uint64_t{5});
+    CHECK(loop.bar().finished());
 }
 
 namespace {
